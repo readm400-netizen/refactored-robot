@@ -1,0 +1,1248 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>MaxCoin Elite - Premium</title>
+    
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-database.js"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg: #0A0F1E;
+            --surface: #1A2332;
+            --primary: #00D4FF;
+            --accent: #FF3366;
+            --secondary: #7E69FF;
+            --text: #FFFFFF;
+            --text-secondary: #94A3B8;
+            --card-border: #2D3748;
+            --success: #10B981;
+            --warning: #F59E0B;
+            --gradient: linear-gradient(135deg, #00D4FF 0%, #7E69FF 100%);
+            --glass: rgba(255, 255, 255, 0.05);
+        }
+
+        body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'Inter', sans-serif;
+            padding-bottom: 80px;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+            overflow-x: hidden;
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(126, 105, 255, 0.1) 0%, transparent 20%),
+                radial-gradient(circle at 90% 80%, rgba(0, 212, 255, 0.1) 0%, transparent 20%);
+        }
+        * { box-sizing: border-box; }
+
+        /* LOADING SCREEN */
+        #loading {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--bg); z-index: 9000;
+            display: flex; justify-content: center; align-items: center; flex-direction: column;
+        }
+        .loader {
+            width: 50px; height: 50px;
+            border-radius: 50%;
+            background: conic-gradient(var(--primary), transparent);
+            -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 8px), #fff 0);
+            mask: radial-gradient(farthest-side, transparent calc(100% - 8px), #fff 0);
+            animation: spin 1.5s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* LOGIN MODAL */
+        #login-modal {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(10, 15, 30, 0.95); z-index: 5000;
+            display: none; justify-content: center; align-items: center; padding: 20px;
+            backdrop-filter: blur(10px);
+        }
+        .login-box {
+            width: 100%; max-width: 340px; background: var(--surface);
+            padding: 30px; border-radius: 16px; text-align: center;
+            border: 1px solid var(--glass);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+        .login-inp {
+            width: 100%; padding: 16px; background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--card-border); color: var(--text);
+            margin: 15px 0; border-radius: 12px; text-align: center;
+            font-size: 1em;
+            transition: all 0.2s;
+        }
+        .login-inp:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(0, 212, 255, 0.2);
+        }
+
+        /* BUTTONS (Modern Design) */
+        .btn-primary {
+            width: 100%; padding: 16px; background: var(--gradient);
+            color: white; border: none; border-radius: 12px;
+            font-weight: 700; font-size: 16px; cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 4px 15px rgba(0, 212, 255, 0.3);
+        }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0, 212, 255, 0.4); }
+        .btn-primary:active { transform: translateY(0); }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.05); border: 1px solid var(--card-border);
+            color: var(--text-secondary); padding: 10px 18px; border-radius: 10px;
+            cursor: pointer; transition: all 0.2s;
+        }
+        .btn-secondary:hover { border-color: var(--primary); color: var(--primary); transform: translateY(-1px); }
+
+        /* HEADER */
+        .header {
+            background: var(--surface);
+            padding: 30px 20px 25px;
+            border-radius: 0 0 25px 25px;
+            border-bottom: 1px solid var(--glass);
+            position: relative;
+            overflow: hidden;
+        }
+        .header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: var(--gradient);
+        }
+
+        .user-info {
+            display: flex; justify-content: space-between; align-items: center;
+            color: var(--text-secondary); font-size: 0.9em; margin-bottom: 20px;
+        }
+        .user-info .status { 
+            color: var(--success); 
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .balance-display {
+            font-family: 'Inter', sans-serif; font-size: 3.2em; font-weight: 800;
+            color: transparent;
+            background: var(--gradient);
+            -webkit-background-clip: text;
+            background-clip: text;
+            display: flex; align-items: center; justify-content: center; gap: 10px;
+            margin-bottom: 15px;
+            text-shadow: 0 2px 10px rgba(0, 212, 255, 0.3);
+        }
+        .balance-display i { display: none; }
+        .balance-display span:before { content: "৳ "; }
+        
+        /* LIVE TICKER */
+        .live-ticker {
+            background: rgba(0, 212, 255, 0.1);
+            padding: 10px 15px;
+            margin-top: 15px;
+            border-radius: 12px;
+            border: 1px solid rgba(0, 212, 255, 0.2);
+            font-size: 0.8em;
+            color: var(--primary);
+            display: flex; align-items: center; gap: 8px;
+            overflow: hidden;
+        }
+        .live-ticker i { color: var(--accent); }
+
+        /* SECTION HEADINGS */
+        .section-heading { 
+            padding: 25px 20px 15px; 
+            font-size: 1.3em; 
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .section-heading::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: var(--card-border);
+            margin-left: 10px;
+        }
+
+        /* GAME GRID */
+        .game-grid { 
+            display: grid; 
+            grid-template-columns: 1fr 1fr; 
+            gap: 15px; 
+            padding: 0 20px; 
+        }
+        .game-card {
+            background: var(--surface);
+            padding: 25px 15px;
+            border-radius: 16px;
+            text-align: center;
+            border: 1px solid var(--glass);
+            transition: all 0.3s ease;
+            min-height: 140px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            overflow: hidden;
+        }
+        .game-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: var(--gradient);
+            transform: scaleX(0);
+            transition: transform 0.3s ease;
+        }
+        .game-card:hover::before {
+            transform: scaleX(1);
+        }
+        .game-card:active { transform: scale(0.97); }
+        .game-card i { 
+            font-size: 2.8em; 
+            margin-bottom: 12px; 
+            background: var(--gradient);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        .game-card-text { 
+            font-weight: 600; 
+            font-size: 1em; 
+            color: var(--text); 
+        }
+
+        /* Specific Game Icon Colors */
+        .game-card.spin i { background: linear-gradient(135deg, #FFA000, #FF4081); -webkit-background-clip: text; background-clip: text; }
+        .game-card.scratch i { background: linear-gradient(135deg, #64DD17, #00C853); -webkit-background-clip: text; background-clip: text; }
+        .game-card.math i { background: linear-gradient(135deg, #2979FF, #536DFE); -webkit-background-clip: text; background-clip: text; }
+        .game-card.daily i { background: linear-gradient(135deg, #D500F9, #AA00FF); -webkit-background-clip: text; background-clip: text; }
+
+        /* NOTICES & INFO BOXES */
+        .info-box {
+            background: var(--surface);
+            border-left: 4px solid var(--primary);
+            padding: 18px;
+            margin: 20px;
+            border-radius: 12px;
+            font-size: 0.9em;
+            color: var(--text);
+            border: 1px solid var(--glass);
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+        }
+        .info-box.alert {
+            border-left-color: var(--accent);
+            background: rgba(255, 51, 102, 0.1);
+            color: var(--accent);
+        }
+        .info-box b { color: var(--primary); }
+        .info-box b:before { content: "৳ "; }
+
+        /* REFERRAL */
+        .ref-section { text-align: center; padding: 20px; }
+        .ref-link-box {
+            background: rgba(0, 212, 255, 0.1);
+            border: 1px solid rgba(0, 212, 255, 0.3);
+            padding: 18px;
+            margin: 20px 0;
+            border-radius: 12px;
+            color: var(--primary);
+            font-family: 'monospace', sans-serif;
+            word-break: break-all;
+            font-size: 0.9em;
+            display: flex; align-items: center; justify-content: center; gap: 10px;
+        }
+
+        /* MODAL STYLES */
+        .modal {
+            display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(10, 15, 30, 0.95); z-index: 3000;
+            justify-content: center; align-items: center; flex-direction: column;
+            padding: 20px;
+            backdrop-filter: blur(10px);
+        }
+        .modal-content {
+            background: var(--surface);
+            padding: 30px;
+            border-radius: 20px;
+            text-align: center;
+            max-width: 340px;
+            width: 100%;
+            border: 1px solid var(--glass);
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.3);
+            position: relative;
+        }
+        .modal-content::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: var(--gradient);
+            border-radius: 20px 20px 0 0;
+        }
+
+        /* WHEEL SPIN */
+        .wheel-wrap { width: 280px; height: 280px; position: relative; margin: 25px auto; }
+        .wheel {
+            width: 100%; height: 100%; border-radius: 50%;
+            border: 6px solid var(--primary);
+            background: conic-gradient(
+                #FF4081 0deg 60deg, #FFC107 60deg 120deg, #4CAF50 120deg 180deg,
+                #2196F3 180deg 240deg, #9C27B0 240deg 300deg, #00BCD4 300deg 360deg
+            );
+            transition: transform 4s cubic-bezier(0.2, 0.8, 0.2, 1);
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.3);
+        }
+        .arrow {
+            position: absolute; top: -18px; left: 50%;
+            transform: translateX(-50%); width: 0; height: 0;
+            border-left: 18px solid transparent; border-right: 18px solid transparent;
+            border-top: 30px solid var(--accent); z-index: 10;
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));
+        }
+
+        /* SCRATCH CARD */
+        .scratch-container {
+            position: relative; width: 280px; height: 170px;
+            background: var(--bg); border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            overflow: hidden; margin: 25px auto;
+            border: 2px solid var(--primary);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+        .scratch-reveal-text { 
+            font-size: 2.8em; 
+            font-weight: 800; 
+            color: transparent;
+            background: var(--gradient);
+            -webkit-background-clip: text;
+            background-clip: text;
+            z-index: 1; 
+            text-shadow: 0 2px 10px rgba(0, 212, 255, 0.3);
+        }
+        canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; cursor: pointer; }
+
+        /* TASKS & FUTURE */
+        .list-section { padding: 0 20px; }
+        .list-card {
+            background: var(--surface);
+            padding: 18px;
+            border-radius: 12px;
+            margin-bottom: 10px;
+            display: flex; justify-content: space-between; align-items: center;
+            border-left: 4px solid var(--primary);
+            transition: all 0.2s ease;
+            border: 1px solid var(--glass);
+        }
+        .list-card:active { transform: scale(0.98); }
+        .list-card .task-title { font-weight: 600; color: var(--text); }
+        .list-card .task-reward { 
+            color: var(--primary); 
+            font-weight: 700; 
+            font-size: 0.9em;
+            background: rgba(0, 212, 255, 0.1);
+            padding: 4px 8px;
+            border-radius: 6px;
+        }
+        .list-card .task-reward:before { content: "৳ "; }
+
+        /* WITHDRAWAL */
+        .wd-section { padding: 20px; }
+        .payment-options { display: flex; gap: 12px; margin-bottom: 25px; }
+        .pay-opt {
+            flex: 1; background: var(--surface);
+            border: 1px solid var(--card-border);
+            padding: 18px 10px; border-radius: 12px;
+            text-align: center; cursor: pointer;
+            opacity: 0.7; transition: all 0.2s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+        .pay-opt.selected {
+            border-color: var(--primary); 
+            opacity: 1;
+            background: rgba(0, 212, 255, 0.1);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 212, 255, 0.2);
+        }
+        .pay-opt img { height: 40px; filter: grayscale(30%); transition: filter 0.2s; }
+        .pay-opt.selected img { filter: grayscale(0%); }
+        .pay-opt span { font-weight: 600; color: var(--text); }
+
+        .custom-input {
+            width: 100%; background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--card-border);
+            padding: 16px; border-radius: 12px;
+            color: var(--text); margin-bottom: 18px;
+            font-size: 1em;
+            outline: none;
+            transition: all 0.2s ease;
+        }
+        .custom-input:focus { 
+            border-color: var(--primary); 
+            box-shadow: 0 0 0 3px rgba(0, 212, 255, 0.2);
+        }
+
+        /* NAV BAR */
+        .nav-bar {
+            position: fixed; bottom: 0; width: 100%; height: 75px;
+            background: rgba(26, 35, 50, 0.9);
+            border-top: 1px solid var(--glass);
+            display: flex; justify-content: space-around; align-items: center;
+            z-index: 100;
+            backdrop-filter: blur(10px);
+        }
+        .nav-item {
+            text-align: center; color: var(--text-secondary);
+            font-size: 1.1em; width: 20%;
+            transition: all 0.2s ease;
+            padding: 8px 0;
+            display: flex; flex-direction: column; align-items: center; gap: 4px;
+            position: relative;
+        }
+        .nav-item i { font-size: 1.5em; margin-bottom: 2px; }
+        .nav-item span { font-size: 0.7em; font-weight: 600; }
+        .nav-item.active { 
+            color: var(--primary); 
+            transform: translateY(-3px);
+        }
+        .nav-item.active::after {
+            content: '';
+            position: absolute;
+            bottom: -12px;
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            background: var(--primary);
+        }
+        .nav-item:active { transform: scale(0.95); }
+
+        /* Page transitions */
+        .page { display: none; animation: fadeIn 0.3s forwards; opacity: 0; }
+        .page.active { display: block; opacity: 1; }
+        @keyframes fadeIn { from{opacity:0; transform: translateY(10px);} to{opacity:1; transform: translateY(0);} }
+
+        /* Floating coins animation */
+        .floating-coins {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+        .coin {
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            background: var(--gradient);
+            border-radius: 50%;
+            opacity: 0;
+            animation: float 15s linear infinite;
+        }
+        @keyframes float {
+            0% {
+                transform: translateY(100vh) rotate(0deg);
+                opacity: 0.7;
+            }
+            100% {
+                transform: translateY(-100px) rotate(360deg);
+                opacity: 0;
+            }
+        }
+
+        /* Achievement badges */
+        .badge {
+            display: inline-block;
+            background: var(--gradient);
+            color: white;
+            padding: 4px 8px;
+            border-radius: 20px;
+            font-size: 0.7em;
+            font-weight: 700;
+            margin-left: 8px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="floating-coins" id="floating-coins"></div>
+
+    <div id="loading">
+        <div class="loader"></div>
+        <p style="margin-top: 15px; color: var(--text-secondary);">Loading MaxCoin Elite...</p>
+    </div>
+
+    <div id="login-modal">
+        <div class="login-box">
+            <i class="fas fa-fingerprint" style="font-size:50px; background:var(--gradient); -webkit-background-clip:text; background-clip:text; color:transparent; margin-bottom:20px;"></i>
+            <h3>ACCESS REQUIRED</h3>
+            <p style="font-size:12px; color:var(--text-secondary); margin-bottom:15px;">Enter your User ID to continue</p>
+            <input type="text" id="login-id" class="login-inp" placeholder="Enter Your User ID">
+            <button class="btn-primary" onclick="manualLogin()">UNLOCK</button>
+        </div>
+    </div>
+
+    <div id="home" class="page active">
+        <div class="header">
+            <div class="user-info">
+                <span><i class="fas fa-user-circle"></i> <span id="u-name">...</span></span>
+                <span class="status"><i class="fas fa-circle" style="font-size:0.7em;"></i> Online</span>
+            </div>
+            <div class="balance-display"><i class="fas fa-coins"></i> <span id="bal-main">0</span></div>
+            <div class="live-ticker">
+                <i class="fas fa-broadcast-tower"></i>
+                <marquee id="live-pay-text">MaxCoin Elite - Premium Earnings Platform</marquee>
+            </div>
+        </div>
+
+        <h3 class="section-heading"><i class="fas fa-gamepad"></i> GAMES & EARN</h3>
+        <div class="game-grid">
+            <div class="game-card spin" onclick="playGame('spin')">
+                <i class="fas fa-dharmachakra"></i>
+                <span class="game-card-text">Spin Wheel</span>
+            </div>
+            <div class="game-card scratch" onclick="playGame('scratch')">
+                <i class="fas fa-ticket-alt"></i>
+                <span class="game-card-text">Scratch Card</span>
+            </div>
+            <div class="game-card math" onclick="playGame('math')">
+                <i class="fas fa-calculator"></i>
+                <span class="game-card-text">Math Challenge</span>
+            </div>
+            <div class="game-card daily" onclick="playGame('daily')">
+                <i class="fas fa-gift"></i>
+                <span class="game-card-text">Daily Bonus</span>
+            </div>
+        </div>
+
+        <div class="info-box">
+            <i class="fas fa-info-circle" style="color:var(--primary);"></i> 
+            <span id="home-notice-text">Complete tasks and play games to earn more coins!</span>
+        </div>
+    </div>
+
+    <div id="tasks" class="page">
+        <h3 class="section-heading"><i class="fas fa-tasks"></i> ACTIVE MISSIONS</h3>
+        <div id="task-list" class="list-section">
+            <div class="list-card" id="task-dummy1">
+                <div>
+                    <div class="task-title">Visit Our Website</div>
+                    <small>Reward: <span class="task-reward">50</span></small>
+                </div>
+                <button class="btn-secondary" onclick="doTask('dummy1', 'https://www.google.com', 50, this)">Start</button>
+            </div>
+            <div class="list-card" id="task-dummy2">
+                <div>
+                    <div class="task-title">Join Telegram Channel</div>
+                    <small>Reward: <span class="task-reward">100</span></small>
+                </div>
+                <button class="btn-secondary" onclick="doTask('dummy2', 'https://t.me/telegram', 100, this)">Start</button>
+            </div>
+            <div class="info-box alert">
+                <i class="fas fa-exclamation-triangle"></i> 
+                Complete tasks to earn coins and unlock more features!
+            </div>
+        </div>
+    </div>
+
+    <div id="future" class="page">
+        <h3 class="section-heading"><i class="fas fa-star"></i> FUTURE ROADMAP</h3>
+        <div id="future-list" class="list-section">
+            <div class="list-card">
+                <div>
+                    <div class="task-title">New Game: Crypto Hunt <span class="badge">SOON</span></div>
+                    <small>Expected Q3 2024</small>
+                </div>
+                <i class="fas fa-chart-line" style="color:var(--primary);"></i>
+            </div>
+            <div class="list-card">
+                <div>
+                    <div class="task-title">Enhanced Referral System</div>
+                    <small>Coming in next update!</small>
+                </div>
+                <i class="fas fa-users-cog" style="color:var(--primary);"></i>
+            </div>
+            <div class="info-box">
+                <i class="fas fa-lightbulb" style="color:var(--primary);"></i> 
+                <span id="future-notice-text">We're working on exciting new features!</span>
+            </div>
+        </div>
+    </div>
+
+    <div id="wallet" class="page">
+        <h3 class="section-heading"><i class="fas fa-wallet"></i> WITHDRAW FUNDS</h3>
+        <div class="wd-section">
+            <div class="info-box alert">
+                <i class="fas fa-exclamation-triangle"></i> 
+                <span id="wd-notice-text">Minimum withdrawal is 500৳. Processing takes 24 hours.</span>
+            </div>
+            
+            <p style="margin-bottom:10px; font-weight:600;">Choose Payment Method:</p>
+            <div class="payment-options">
+                <div class="pay-opt selected" onclick="selPay('bkash', this)">
+                    <img src="https://freelogopng.com/images/all_img/1656235623bkash-logo-png.png" alt="bKash">
+                    <span>bKash</span>
+                </div>
+                <div class="pay-opt" onclick="selPay('nagad', this)">
+                    <img src="https://freelogopng.com/images/all_img/1679248787nagad-logo.png" alt="Nagad">
+                    <span>Nagad</span>
+                </div>
+            </div>
+            <input type="number" id="wd-num" class="custom-input" placeholder="Your Mobile Number (e.g., 01XXXXXXXXX)">
+            <input type="number" id="wd-amt" class="custom-input" placeholder="Withdrawal Amount (৳ Taka)">
+            <button class="btn-primary" onclick="withdraw()">
+                <i class="fas fa-wallet" style="margin-right:8px;"></i>REQUEST WITHDRAWAL
+            </button>
+        </div>
+    </div>
+
+    <div id="refer" class="page">
+        <h3 class="section-heading"><i class="fas fa-share-alt"></i> REFER & EARN</h3>
+        <div class="ref-section">
+            <i class="fas fa-users-gear" style="font-size:50px; background:var(--gradient); -webkit-background-clip:text; background-clip:text; color:transparent; margin-bottom:20px;"></i>
+            <p style="color:var(--text-secondary); font-size:1.1em;">Invite friends and boost your earnings!</p>
+            <div class="info-box" style="text-align:left;">
+                <span id="ref-rules-text">Share your unique link and earn when your friends join and play.</span><br><br>
+                <b>Referral Bonus: <span id="ref-bonus-show" style="color:var(--primary);">100</span> per referral!</b>
+            </div>
+            <p style="font-size:0.9em; color:var(--text-secondary); margin-top:20px;">Your unique referral link:</p>
+            <div class="ref-link-box" id="ref-link">
+                <i class="fas fa-link"></i> Generating Link...
+            </div>
+            <button class="btn-primary" onclick="copyRef()">
+                <i class="fas fa-copy" style="margin-right:8px;"></i>COPY LINK
+            </button>
+        </div>
+    </div>
+
+    <div id="modal-spin" class="modal">
+        <div class="modal-content">
+            <h3>Spin the Wheel!</h3>
+            <div class="wheel-wrap">
+                <div class="arrow"></div>
+                <div class="wheel" id="wheel"></div>
+            </div>
+            <button class="btn-primary" style="width:auto; padding:14px 50px; margin-top:30px;" onclick="doSpin()">
+                <i class="fas fa-play" style="margin-right:8px;"></i>SPIN
+            </button>
+            <button class="btn-secondary" style="margin-top:20px;" onclick="closeModals()">Close</button>
+        </div>
+    </div>
+    
+    <div id="modal-scratch" class="modal">
+        <div class="modal-content">
+            <h3>Scratch & Win!</h3>
+            <div class="scratch-container">
+                <div class="scratch-reveal-text"><span id="scratch-val">0</span></div>
+                <canvas id="scratch-canvas" width="280" height="170"></canvas>
+            </div>
+            <p style="color:var(--text-secondary); margin-top:10px;">Scratch to reveal your prize!</p>
+            <button class="btn-secondary" style="margin-top:20px;" onclick="closeModals()">Close</button>
+        </div>
+    </div>
+
+    <div class="nav-bar">
+        <div class="nav-item active" onclick="nav('home',this)"><i class="fas fa-home"></i><span>Home</span></div>
+        <div class="nav-item" onclick="nav('tasks',this)"><i class="fas fa-tasks"></i><span>Tasks</span></div>
+        <div class="nav-item" onclick="nav('future',this)"><i class="fas fa-star"></i><span>Future</span></div>
+        <div class="nav-item" onclick="nav('wallet',this)"><i class="fas fa-wallet"></i><span>Wallet</span></div>
+        <div class="nav-item" onclick="nav('refer',this)"><i class="fas fa-share-alt"></i><span>Refer</span></div>
+    </div>
+
+    <script>
+        // --- SECURE CONFIGURATION ---
+        const BOT_USERNAME = 'Incomett_bot'; 
+        const TELEGRAM_BOT_TOKEN = '8533486410:AAGyHpsDmb5QYobhzxOAcFOXV1oNpJt7dno'; 
+        const ADMIN_CHAT_ID = '6150627881'; 
+
+        // --- FIREBASE INITIALIZATION ---
+        const firebaseConfig = {
+            apiKey: "AIzaSyD1ccfsQq-7BGqvsA8lJBMtiBaBAM51sf4",
+            authDomain: "cx-incombidity.firebaseapp.com",
+            databaseURL: "https://cx-incombidity-default-rtdb.firebaseio.com",
+            projectId: "cx-incombidity",
+            storageBucket: "cx-incombidity.firebasestorage.app",
+            messagingSenderId: "688804165190",
+            appId: "1:688804165190:web:924d5eeefb2b59c17e7c47"
+        };
+        
+        // Initialize Firebase
+        let app, db;
+        try {
+            app = firebase.initializeApp(firebaseConfig);
+            db = firebase.database();
+        } catch (error) {
+            console.log("Firebase already initialized");
+            app = firebase.app();
+            db = firebase.database();
+        }
+        
+        // --- CORE VARIABLES ---
+        let uid = null; 
+        const today = new Date().toDateString();
+        const LOCAL_STORAGE_KEY = 'mce_uid_save';
+        const PENDING_TASK_KEY = 'mce_pending_task';
+        
+        const tg = window.Telegram.WebApp;
+        
+        // Initialize Telegram Web App
+        if (tg) {
+            tg.ready();
+            tg.expand();
+        }
+
+        // Create floating coins
+        function createFloatingCoins() {
+            const container = document.getElementById('floating-coins');
+            if (!container) return;
+            
+            for (let i = 0; i < 15; i++) {
+                const coin = document.createElement('div');
+                coin.className = 'coin';
+                coin.style.left = Math.random() * 100 + 'vw';
+                coin.style.animationDelay = Math.random() * 15 + 's';
+                coin.style.width = (Math.random() * 10 + 10) + 'px';
+                coin.style.height = coin.style.width;
+                container.appendChild(coin);
+            }
+        }
+
+        // Load app function
+        function loadApp() {
+            const loading = document.getElementById('loading');
+            if (loading) {
+                loading.style.display = 'none';
+            }
+
+            let storedUid = localStorage.getItem(LOCAL_STORAGE_KEY);
+            let userName = 'User'; 
+            
+            // Step 1: Determine UID
+            if (tg && tg.initDataUnsafe && tg.initDataUnsafe.user) {
+                uid = tg.initDataUnsafe.user.id.toString();
+                userName = tg.initDataUnsafe.user.first_name || 'User';
+                localStorage.setItem(LOCAL_STORAGE_KEY, uid);
+            } else if (storedUid) {
+                uid = storedUid;
+            } else {
+                const loginModal = document.getElementById('login-modal');
+                if (loginModal) {
+                    loginModal.style.display = 'flex';
+                }
+                return;
+            }
+
+            // Step 2: Check for pending tasks and initialize app
+            checkPendingTask(); 
+            checkAndLogin(uid, userName);
+        }
+
+        // --- AUTHENTICATION & DATA LOADING (Using Firebase) ---
+
+        window.manualLogin = () => {
+            const input = document.getElementById('login-id');
+            if (!input) return;
+            
+            const value = input.value.trim();
+            if(value) {
+                uid = value;
+                localStorage.setItem(LOCAL_STORAGE_KEY, uid);
+                
+                const loginModal = document.getElementById('login-modal');
+                if (loginModal) {
+                    loginModal.style.display = 'none';
+                }
+                
+                checkAndLogin(uid, 'Manual User');
+            } else {
+                alert("Enter valid ID");
+            }
+        }
+
+        function checkAndLogin(userId, userName) {
+            if (!db) {
+                console.error("Firebase not initialized");
+                return;
+            }
+            
+            db.ref('users/' + userId).once('value').then((snap) => {
+                if (!snap.exists()) {
+                    // Auto Create Account
+                    db.ref('users/' + userId).set({
+                        balance: 0,
+                        name: userName,
+                        joined: firebase.database.ServerValue.TIMESTAMP,
+                        blocked: false
+                    });
+                } else if (snap.val().blocked) {
+                    alert("Your account is blocked!");
+                    return;
+                }
+                // Account verified, Load App
+                initApp();
+            }).catch(error => {
+                console.error("Firebase error:", error);
+                // Fallback: Initialize app even if Firebase fails
+                initApp();
+            });
+        }
+
+        function initApp() {
+            const uNameElement = document.getElementById('u-name');
+            if (uNameElement) {
+                uNameElement.innerText = uid;
+            }
+            
+            // FIX: Use confirmed Bot Username for referral link
+            const refLinkElement = document.getElementById('ref-link');
+            if (refLinkElement) {
+                refLinkElement.innerText = `https://t.me/${BOT_USERNAME}?start=${uid}`;
+            }
+            
+            // Real-time Balance listener
+            if (db) {
+                db.ref('users/'+uid+'/balance').on('value', s => { 
+                    if(s.val() !== null) {
+                        const balElement = document.getElementById('bal-main');
+                        if (balElement) {
+                            balElement.innerText = s.val(); 
+                        }
+                    }
+                });
+            }
+
+            loadSettings();
+            loadTasks(); 
+        }
+
+        function loadSettings() {
+            if (!db) return;
+            
+            db.ref('settings').once('value').then(s => {
+                const d = s.val() || {};
+                
+                const homeNotice = document.getElementById('home-notice-text');
+                if (homeNotice) homeNotice.innerText = d.notice || "Complete tasks and play games to earn more coins!";
+                
+                const wdNotice = document.getElementById('wd-notice-text');
+                if (wdNotice) wdNotice.innerText = d.withdrawNote || "Minimum withdrawal is 500৳. Processing takes 24 hours.";
+                
+                const refRules = document.getElementById('ref-rules-text');
+                if (refRules) refRules.innerText = d.referNote || "Invite a friend and get 10% of their earnings forever!";
+                
+                const refBonus = document.getElementById('ref-bonus-show');
+                if (refBonus) refBonus.innerText = d.referBonus || "100";
+            });
+        }
+
+        // --- TASK & GAME LImit Checks (Using Firebase) ---
+
+        function checkPendingTask() {
+            const pending = localStorage.getItem(PENDING_TASK_KEY);
+            if (pending && db) {
+                localStorage.removeItem(PENDING_TASK_KEY);
+
+                const [k, r] = pending.split('|');
+                const reward = parseInt(r);
+
+                if (!k || isNaN(reward)) return;
+
+                 db.ref(`users/${uid}/completedTasks/${k}`).once('value').then(snap => {
+                     if (!snap.exists()) {
+                         giveReward(reward, 'task'); 
+                         db.ref(`users/${uid}/completedTasks/${k}`).set(true);
+                         alert(`Welcome Back! Task ${k} Completed Successfully! ৳${reward} added.`);
+                         loadTasks();
+                     }
+                 });
+            }
+        }
+
+        function setPlayed(type) {
+            if (!db) return;
+            db.ref(`users/${uid}/lastPlayed/${type}`).set(today);
+        }
+
+        // 2. GAMES
+        window.closeModals = () => {
+            document.querySelectorAll('.modal').forEach(m => {
+                if (m) m.style.display = 'none';
+            });
+        };
+        
+        window.playGame = (type) => {
+            if (!db) {
+                // Fallback if Firebase not available
+                if(type==='spin') {
+                    const modal = document.getElementById('modal-spin');
+                    if (modal) modal.style.display = 'flex';
+                } else if(type==='scratch') { 
+                    const modal = document.getElementById('modal-scratch');
+                    if (modal) {
+                        modal.style.display = 'flex'; 
+                        initScratch(); 
+                    }
+                } else if(type==='math') { 
+                    if(prompt("5+5=?")=='10') {
+                        giveReward(5, 'math'); 
+                        setPlayed('math');
+                    } else {
+                        alert("Wrong Answer!"); 
+                    }
+                } else if(type==='daily') { 
+                    giveReward(10, 'daily');
+                    setPlayed('daily');
+                }
+                return;
+            }
+            
+            db.ref(`users/${uid}/lastPlayed/${type}`).once('value').then(s => {
+                if(s.val() === today) {
+                    alert("Today's limit over! Try again tomorrow.");
+                    return;
+                }
+                
+                if(type==='spin') {
+                    const modal = document.getElementById('modal-spin');
+                    if (modal) modal.style.display = 'flex';
+                } else if(type==='scratch') { 
+                    const modal = document.getElementById('modal-scratch');
+                    if (modal) {
+                        modal.style.display = 'flex'; 
+                        initScratch(); 
+                    }
+                } else if(type==='math') { 
+                    if(prompt("5+5=?")=='10') {
+                        giveReward(5, 'math'); 
+                        setPlayed('math');
+                    } else {
+                        alert("Wrong Answer!"); 
+                    }
+                } else if(type==='daily') { 
+                    giveReward(10, 'daily');
+                    setPlayed('daily');
+                }
+            });
+        }
+
+        window.doSpin = () => {
+            const wheel = document.getElementById('wheel');
+            if (wheel) {
+                wheel.style.transform = `rotate(${Math.floor(3000+Math.random()*3000)}deg)`;
+            }
+            
+            setTimeout(() => { 
+                giveReward(Math.floor(Math.random()*5)+1, 'spin');
+                setPlayed('spin');
+                closeModals(); 
+            }, 4000);
+        }
+
+        function initScratch() {
+            const c = document.getElementById('scratch-canvas');
+            if (!c) return;
+            
+            const ctx = c.getContext('2d');
+            let r = Math.floor(Math.random()*3)+1; 
+            
+            const scratchVal = document.getElementById('scratch-val');
+            if (scratchVal) {
+                scratchVal.innerText = r;
+            }
+            
+            ctx.fillStyle="#555"; 
+            ctx.fillRect(0,0,280,170); 
+            let s=0, d=false;
+            
+            const scratch=(x,y)=>{ 
+                ctx.globalCompositeOperation='destination-out'; 
+                ctx.beginPath(); 
+                ctx.arc(x,y,15,0,Math.PI*2); 
+                ctx.fill(); 
+                s++; 
+                if(s>100 && !d){ 
+                    d=true; 
+                    setTimeout(()=>{ 
+                        giveReward(r, 'scratch'); 
+                        setPlayed('scratch');
+                        closeModals(); 
+                    },1000); 
+                } 
+            };
+            
+            c.ontouchmove=(e)=>{
+                e.preventDefault(); 
+                const rect=c.getBoundingClientRect(); 
+                scratch(e.touches[0].clientX-rect.left, e.touches[0].clientY-rect.top);
+            };
+            
+            c.onmousemove=(e)=>{
+                if(e.buttons===1){
+                    const rect=c.getBoundingClientRect(); 
+                    scratch(e.clientX-rect.left, e.clientY-rect.top);
+                }
+            };
+        }
+        
+        function giveReward(amt, type) {
+            alert(`Won ৳${amt}!`);
+            
+            if (db) {
+                db.ref(`users/${uid}`).update({
+                    balance: firebase.database.ServerValue.increment(amt)
+                });
+            }
+        }
+
+        // 3. TASKS
+        function loadTasks() {
+            if (!db) return;
+            
+            db.ref(`users/${uid}/completedTasks`).once('value').then(snap => {
+                const doneTasks = snap.val() || {};
+                const taskIds = ['dummy1', 'dummy2'];
+                taskIds.forEach(k => {
+                    const isDone = doneTasks[k] === true;
+                    const button = document.querySelector(`#task-${k} button`);
+                    if (button && isDone) {
+                        button.disabled = true;
+                        button.innerText = 'Completed';
+                        button.style.background = 'grey';
+                        button.style.borderColor = 'grey';
+                    } else if (button) {
+                         button.disabled = false;
+                         button.innerText = 'Start';
+                         button.style.background = ''; 
+                         button.style.borderColor = '';
+                    }
+                });
+            });
+        }
+
+        window.doTask = (k, l, r, buttonElement) => { 
+            if (!db) {
+                // Fallback if Firebase not available
+                buttonElement.disabled = true;
+                buttonElement.innerText = 'Verifying (4s)...';
+                
+                localStorage.setItem(PENDING_TASK_KEY, `${k}|${r}`);
+                
+                if (tg && tg.openLink) {
+                    tg.openLink(l);
+                } else {
+                    window.open(l, '_blank');
+                }
+                
+                setTimeout(() => { 
+                    if (localStorage.getItem(PENDING_TASK_KEY)) {
+                        giveReward(r, 'task'); 
+                        localStorage.removeItem(PENDING_TASK_KEY); 
+                        
+                        buttonElement.innerText = 'Completed';
+                        buttonElement.style.background = 'grey';
+                        buttonElement.style.borderColor = 'grey';
+                        alert(`Task Completed! ৳${r} added automatically.`);
+                    }
+                }, 4000);
+                return;
+            }
+            
+            db.ref(`users/${uid}/completedTasks/${k}`).once('value').then(snap => {
+                if (snap.val() === true) {
+                    alert("Task already completed.");
+                    return;
+                }
+                
+                buttonElement.disabled = true;
+                buttonElement.innerText = 'Verifying (4s)...';
+                
+                localStorage.setItem(PENDING_TASK_KEY, `${k}|${r}`);
+                
+                if (tg && tg.openLink) {
+                    tg.openLink(l);
+                } else {
+                    window.open(l, '_blank');
+                }
+                
+                setTimeout(() => { 
+                    if (localStorage.getItem(PENDING_TASK_KEY)) {
+                        giveReward(r, 'task'); 
+                        db.ref(`users/${uid}/completedTasks/${k}`).set(true);
+                        localStorage.removeItem(PENDING_TASK_KEY); 
+                        
+                        buttonElement.innerText = 'Completed';
+                        buttonElement.style.background = 'grey';
+                        buttonElement.style.borderColor = 'grey';
+                        alert(`Task Completed! ৳${r} added automatically.`);
+                        loadTasks();
+                    }
+                }, 4000); 
+            });
+        }
+
+        // 4. WITHDRAW - FIXED VERSION
+        window.withdraw = () => { 
+            const nElement = document.getElementById('wd-num');
+            const aElement = document.getElementById('wd-amt');
+            
+            if (!nElement || !aElement) return;
+            
+            const n = nElement.value.trim();
+            const a = parseInt(aElement.value); 
+            
+            if(!n || isNaN(a) || a <= 0){
+                 alert("Please enter a valid number and amount.");
+                 return;
+            }
+
+            // Check minimum withdrawal
+            if (a < 500) {
+                alert("Minimum withdrawal amount is ৳500");
+                return;
+            }
+
+            if (!db) {
+                alert("Withdrawal service temporarily unavailable. Please try again later.");
+                return;
+            }
+
+            db.ref('users/'+uid).once('value').then(snap => {
+                const userData = snap.val() || {};
+                const currentBalance = userData.balance || 0;
+                
+                if (currentBalance >= a) {
+                    // 1. Deduct balance in Firebase
+                    db.ref(`users/${uid}`).update({
+                        balance: firebase.database.ServerValue.increment(-a)
+                    }).then(() => {
+                        
+                        // 2. Push withdrawal request to Firebase
+                        const reqKey = db.ref('withdrawals').push({
+                            uid: uid,
+                            name: userData.name || 'User',
+                            number: n,
+                            amount: a,
+                            method: pm,
+                            status: 'Pending',
+                            timestamp: firebase.database.ServerValue.TIMESTAMP
+                        }).key;
+                        
+                        alert(`Withdrawal of ৳${a} submitted to ${pm}.`); 
+                        nElement.value = ''; 
+                        aElement.value = ''; 
+                        
+                        // --- SEND WITHDRAWAL NOTIFICATION TO ADMIN ---
+                        const message = `🚨 NEW WITHDRAWAL REQUEST 🚨\n\n🆔 User: ${uid}\n👤 Name: ${userData.name || 'N/A'}\n💰 Amount: ৳${a}\n💳 Method: ${pm}\n📞 Number: ${n}\n\nRequest ID: ${reqKey}`;
+                        
+                        fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: JSON.stringify({
+                                chat_id: ADMIN_CHAT_ID,
+                                text: message,
+                                parse_mode: 'HTML'
+                            })
+                        }).catch(e => console.error("Telegram Notification Failed:", e));
+                        // ---------------------------------------------
+
+                    }).catch(error => {
+                        console.error("Withdrawal error:", error);
+                        alert("Error processing withdrawal. Please try again.");
+                    });
+                } else {
+                    alert("Insufficient balance!");
+                }
+            });
+        }
+        
+        // 5. UTILITY & REFERRAL COPY FIX
+        let pm='bkash';
+        window.selPay=(m,e)=>{ 
+            pm=m; 
+            document.querySelectorAll('.pay-opt').forEach(x=>{
+                if (x) x.classList.remove('selected');
+            }); 
+            if (e) e.classList.add('selected'); 
+        }
+
+        window.copyRef=()=>{ 
+            const refLink = document.getElementById('ref-link');
+            if (!refLink) return;
+            
+            const t = refLink.innerText;
+            
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(t).then(() => {
+                    alert("Link Copied!");
+                }).catch(err => {
+                    console.error('Async Copy failed: ', err);
+                    fallbackCopyTextToClipboard(t);
+                });
+            } else {
+                fallbackCopyTextToClipboard(t);
+            }
+        }
+
+        function fallbackCopyTextToClipboard(text) {
+            const ta = document.createElement("textarea");
+            ta.value = text;
+            ta.style.position = 'fixed'; 
+            ta.style.opacity = '0'; 
+            document.body.appendChild(ta);
+            ta.focus();
+            ta.select();
+            try {
+                document.execCommand('copy');
+                alert("Link Copied! (Fallback)");
+            } catch (err) {
+                alert('Could not copy link. Please copy manually.');
+            }
+            document.body.removeChild(ta);
+        }
+
+        window.nav=(p,e)=>{ 
+            document.querySelectorAll('.page').forEach(x=>{
+                if (x) x.classList.remove('active');
+            }); 
+            
+            const page = document.getElementById(p);
+            if (page) page.classList.add('active'); 
+            
+            document.querySelectorAll('.nav-item').forEach(x=>{
+                if (x) x.classList.remove('active');
+            }); 
+            
+            if (e) e.classList.add('active'); 
+        }
+
+        // Initialize the app when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            createFloatingCoins();
+            setTimeout(loadApp, 1000);
+        });
+    </script>
+</body>
+</html>
